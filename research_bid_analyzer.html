@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>연구공모 분석 툴 | 노인·복지·예술 연구소</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #ededea;
+    --text: #1a1a1a; --text2: #6b6b6b; --text3: #9b9b9b;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --radius: 8px; --radius-lg: 12px;
+    --green-bg: #EAF3DE; --green-text: #27500A;
+    --amber-bg: #FAEEDA; --amber-text: #633806;
+    --red-bg: #FCEBEB; --red-text: #791F1F;
+    --blue-bg: #E6F1FB; --blue-text: #0C447C;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1e; --bg2: #2a2a2a; --bg3: #333;
+      --text: #f0f0f0; --text2: #aaa; --text3: #777;
+      --border: rgba(255,255,255,0.12); --border2: rgba(255,255,255,0.22);
+      --green-bg: #173404; --green-text: #C0DD97;
+      --amber-bg: #412402; --amber-text: #FAC775;
+      --red-bg: #501313; --red-text: #F7C1C1;
+      --blue-bg: #042C53; --blue-text: #B5D4F4;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); font-size: 16px; line-height: 1.6; min-height: 100vh; }
+  .header { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 1rem 1.5rem; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 10; }
+  .header-icon { width: 36px; height: 36px; background: var(--text); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: var(--bg); font-size: 18px; flex-shrink: 0; }
+  .header-title { font-size: 16px; font-weight: 500; }
+  .header-sub { font-size: 12px; color: var(--text2); }
+  .container { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem; }
+  .tabs { display: flex; gap: 2px; background: var(--bg2); border-radius: var(--radius-lg); padding: 4px; margin-bottom: 1.5rem; overflow-x: auto; }
+  .tab { flex: 1; min-width: 90px; padding: 8px 12px; font-size: 13px; font-weight: 500; background: none; border: none; border-radius: var(--radius); color: var(--text2); cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+  .tab.active { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-label { font-size: 12px; color: var(--text2); font-weight: 500; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  textarea, input[type=text] { width: 100%; padding: 10px 12px; font-size: 14px; font-family: inherit; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg2); color: var(--text); outline: none; }
+  textarea { min-height: 160px; resize: vertical; }
+  textarea:focus, input[type=text]:focus { border-color: var(--text); }
+  .btn { padding: 9px 20px; font-size: 14px; font-family: inherit; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); cursor: pointer; font-weight: 500; transition: opacity 0.15s; }
+  .btn:hover { background: var(--bg2); }
+  .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn-primary:hover { opacity: 0.82; background: var(--text); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .flex1 { flex: 1; min-width: 160px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 5px 12px; border-radius: 999px; font-size: 13px; background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); cursor: pointer; transition: all 0.15s; }
+  .chip.selected { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: var(--radius); font-size: 12px; font-weight: 500; }
+  .badge-high { background: var(--green-bg); color: var(--green-text); }
+  .badge-mid { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-low { background: var(--red-bg); color: var(--red-text); }
+  .badge-info { background: var(--blue-bg); color: var(--blue-text); }
+  .result-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .result-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 0.75rem; }
+  .result-title { font-size: 15px; font-weight: 500; }
+  .result-badges { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .result-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .meta-item { font-size: 12px; color: var(--text2); }
+  .meta-item span { color: var(--text); font-weight: 500; }
+  .score-bar-wrap { margin: 0.75rem 0; }
+  .score-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .score-bar { height: 6px; background: var(--bg3); border-radius: 999px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 999px; }
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+  .result-body { font-size: 14px; color: var(--text2); line-height: 1.7; }
+  .result-body p { margin-bottom: 0.5rem; }
+  .section-label { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 4px; display: block; }
+  .loading { display: flex; align-items: center; gap: 10px; color: var(--text2); font-size: 14px; padding: 2rem 0; }
+  .dot-anim { display: flex; gap: 4px; }
+  .dot-anim span { width: 6px; height: 6px; border-radius: 50%; background: var(--text2); animation: blink 1.2s infinite; }
+  .dot-anim span:nth-child(2) { animation-delay: 0.2s; }
+  .dot-anim span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0.2}40%{opacity:1} }
+  .empty { color: var(--text3); font-size: 14px; text-align: center; padding: 3rem 0; line-height: 2; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat { background: var(--bg2); border-radius: var(--radius); padding: 1rem; }
+  .stat-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 500; }
+  .criteria-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  .criteria-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .api-notice { background: var(--amber-bg); color: var(--amber-text); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; margin-bottom: 1rem; line-height: 1.6; }
+  @media (max-width: 600px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+    .result-header { flex-direction: column; }
+    .result-badges { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">&#128270;</div>
+  <div>
+    <div class="header-title">연구공모 분석 툴</div>
+    <div class="header-sub">노인·복지·예술·취약계층 연구 특화</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('search')">AI 공모 검색</button>
+    <button class="tab" onclick="switchTab('paste')">공고문 직접 분석</button>
+    <button class="tab" onclick="switchTab('list')">공고 목록 <span id="list-count"></span></button>
+    <button class="tab" onclick="switchTab('profile')">연구소 프로필</button>
+  </div>
+
+  <!-- AI 검색 탭 -->
+  <div id="tab-search" class="section active">
+    <div class="api-notice">
+      &#9888; 이 기능은 Anthropic API 키가 필요합니다. 아래에 API 키를 입력하면 AI 자동 검색이 활성화됩니다. API 키는 브라우저에만 저장되며 외부로 전송되지 않습니다.
+    </div>
+    <div class="card">
+      <div class="card-label">Anthropic API 키</div>
+      <div class="row">
+        <div class="flex1">
+          <input type="text" id="api-key" placeholder="sk-ant-..." autocomplete="off" />
+        </div>
+        <button class="btn" onclick="saveKey()">저장</button>
+      </div>
+      <div id="key-status" style="font-size:12px;color:var(--text3);margin-top:6px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">대상 기관 선택</div>
+      <div class="chips" id="agency-chips">
+        <div class="chip selected" data-val="아르떼(한국문화예술교육진흥원)">아르떼</div>
+        <div class="chip selected" data-val="한국연구재단(NRF)">한국연구재단</div>
+        <div class="chip selected" data-val="나라장터(조달청)">나라장터</div>
+        <div class="chip selected" data-val="보건복지부 산하 기관">보건복지부</div>
+        <div class="chip selected" data-val="한국노인인력개발원">노인인력개발원</div>
+        <div class="chip" data-val="질병관리청">질병관리청</div>
+        <div class="chip" data-val="문화체육관광부">문화체육관광부</div>
+        <div class="chip" data-val="여성가족부">여성가족부</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">검색 키워드 (선택)</div>
+      <div class="row">
+        <div class="flex1">
+          <input type="text" id="search-keyword" placeholder="예: 노인 문화예술, 취약계층 복지, 노쇠 예방..." />
+        </div>
+        <button class="btn btn-primary" onclick="runAISearch()" id="btn-search">AI 검색</button>
+      </div>
+    </div>
+    <div id="search-result"></div>
+  </div>
+
+  <!-- 공고문 직접 분석 탭 -->
+  <div id="tab-paste" class="section">
+    <div class="api-notice">
+      &#9888; AI 분석 기능은 API 키 필요. "AI 공모 검색" 탭에서 먼저 키를 입력해주세요.
+    </div>
+    <div class="card">
+      <div class="card-label">공고문 텍스트 붙여넣기</div>
+      <textarea id="paste-text" placeholder="나라장터, 각 기관 홈페이지 등에서 공고문 전문을 복사해서 여기에 붙여넣으세요.&#10;사업명, 지원자격, 예산, 일정, 평가기준이 포함될수록 분석이 정확합니다."></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="btn" onclick="document.getElementById('paste-text').value=''">초기화</button>
+        <button class="btn btn-primary" onclick="runPasteAnalysis()" id="btn-paste">분석하기</button>
+      </div>
+    </div>
+    <div id="paste-result"></div>
+  </div>
+
+  <!-- 공고 목록 탭 -->
+  <div id="tab-list" class="section">
+    <div id="stat-section"></div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:1rem;">
+      <span style="font-size:13px;color:var(--text2);">적합도 필터:</span>
+      <div class="chips" id="filter-chips">
+        <div class="chip selected" data-filter="all" onclick="applyFilter(this)">전체</div>
+        <div class="chip" data-filter="high" onclick="applyFilter(this)">높음</div>
+        <div class="chip" data-filter="mid" onclick="applyFilter(this)">보통</div>
+        <div class="chip" data-filter="low" onclick="applyFilter(this)">낮음</div>
+      </div>
+      <button class="btn" style="margin-left:auto;font-size:12px;" onclick="clearAll()">목록 초기화</button>
+    </div>
+    <div id="bid-list"></div>
+  </div>
+
+  <!-- 연구소 프로필 탭 -->
+  <div id="tab-profile" class="section">
+    <div class="card">
+      <div class="card-label">연구소 기본 정보</div>
+      <div class="two-col">
+        <div class="form-group">
+          <label class="form-label">연구소명</label>
+          <input type="text" id="p-name" placeholder="예: OO사회복지연구소" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">설립연도</label>
+          <input type="text" id="p-year" placeholder="2025" />
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">주요 연구 분야</div>
+      <div class="criteria-grid" id="field-grid">
+        <label class="criteria-item"><input type="checkbox" value="노인복지" checked> 노인복지</label>
+        <label class="criteria-item"><input type="checkbox" value="문화예술교육" checked> 문화예술교육</label>
+        <label class="criteria-item"><input type="checkbox" value="취약계층 지원" checked> 취약계층 지원</label>
+        <label class="criteria-item"><input type="checkbox" value="장애인 복지" checked> 장애인 복지</label>
+        <label class="criteria-item"><input type="checkbox" value="사회적 돌봄"> 사회적 돌봄</label>
+        <label class="criteria-item"><input type="checkbox" value="예술치료"> 예술치료</label>
+        <label class="criteria-item"><input type="checkbox" value="지역사회 연구"> 지역사회 연구</label>
+        <label class="criteria-item"><input type="checkbox" value="정책 연구"> 정책 연구</label>
+        <label class="criteria-item"><input type="checkbox" value="아동청소년 복지"> 아동청소년 복지</label>
+        <label class="criteria-item"><input type="checkbox" value="다문화 가정"> 다문화 가정</label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">연구 인력 구성</div>
+      <textarea id="p-team" placeholder="예: 연구책임자 1명(사회복지학 박사), 연구원 2명(석사급), 자문위원 3명..." style="min-height:80px;"></textarea>
+    </div>
+    <div class="card">
+      <div class="card-label">주요 역량 및 특이사항</div>
+      <textarea id="p-strength" placeholder="예: 서울시 노인복지관 협력 네트워크 보유, 문화예술 프로그램 운영 경험, 질적연구 전문..." style="min-height:80px;"></textarea>
+    </div>
+    <div style="display:flex;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="saveProfile()">프로필 저장</button>
+    </div>
+    <p style="font-size:12px;color:var(--text3);text-align:right;margin-top:8px;">프로필은 브라우저 localStorage에 저장됩니다.</p>
+  </div>
+</div>
+
+<script>
+let bids = JSON.parse(localStorage.getItem('bids') || '[]');
+let currentFilter = 'all';
+
+function loadProfile() {
+  const p = JSON.parse(localStorage.getItem('profile') || '{}');
+  if (p.name) document.getElementById('p-name').value = p.name;
+  if (p.year) document.getElementById('p-year').value = p.year;
+  if (p.team) document.getElementById('p-team').value = p.team;
+  if (p.strength) document.getElementById('p-strength').value = p.strength;
+  if (p.fields) {
+    document.querySelectorAll('#field-grid input[type=checkbox]').forEach(cb => {
+      cb.checked = p.fields.includes(cb.value);
+    });
+  }
+}
+loadProfile();
+
+const savedKey = localStorage.getItem('anthropic_key') || '';
+if (savedKey) {
+  document.getElementById('api-key').value = savedKey;
+  document.getElementById('key-status').textContent = 'API 키가 저장되어 있습니다.';
+}
+
+function saveKey() {
+  const key = document.getElementById('api-key').value.trim();
+  if (!key.startsWith('sk-')) { alert('올바른 API 키 형식이 아닙니다. sk-ant-... 형태여야 합니다.'); return; }
+  localStorage.setItem('anthropic_key', key);
+  document.getElementById('key-status').textContent = '저장 완료. AI 검색 기능을 사용할 수 있습니다.';
+}
+
+function saveProfile() {
+  const fields = [...document.querySelectorAll('#field-grid input:checked')].map(i => i.value);
+  const p = {
+    name: document.getElementById('p-name').value,
+    year: document.getElementById('p-year').value,
+    team: document.getElementById('p-team').value,
+    strength: document.getElementById('p-strength').value,
+    fields
+  };
+  localStorage.setItem('profile', JSON.stringify(p));
+  alert('프로필이 저장되었습니다.');
+}
+
+function getProfile() {
+  const p = JSON.parse(localStorage.getItem('profile') || '{}');
+  return {
+    name: p.name || '소규모 민간 연구소',
+    year: p.year || '2025',
+    fields: (p.fields || ['노인복지','문화예술교육','취약계층 지원','장애인 복지']).join(', '),
+    team: p.team || '미입력',
+    strength: p.strength || '미입력'
+  };
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['search','paste','list','profile'][i] === name);
+  });
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'list') renderList();
+}
+
+document.querySelectorAll('#agency-chips .chip').forEach(c => {
+  c.addEventListener('click', () => c.classList.toggle('selected'));
+});
+
+function showLoading(el) {
+  el.innerHTML = `<div class="loading"><div class="dot-anim"><span></span><span></span><span></span></div> AI가 분석 중입니다...</div>`;
+}
+
+async function callClaude(userMsg) {
+  const key = localStorage.getItem('anthropic_key');
+  if (!key) throw new Error('API 키 없음');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-calls': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1500,
+      system: '당신은 한국 국가연구기관 공모사업 전문 분석가입니다. 반드시 JSON만 반환하고, 마크다운 코드블록이나 설명 텍스트를 절대 포함하지 마세요.',
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return (data.content || []).map(i => i.text || '').join('').replace(/```json|```/g, '').trim();
+}
+
+async function runAISearch() {
+  const key = localStorage.getItem('anthropic_key');
+  if (!key) { alert('먼저 API 키를 입력하고 저장해주세요.'); return; }
+  const agencies = [...document.querySelectorAll('#agency-chips .chip.selected')].map(c => c.dataset.val);
+  if (!agencies.length) { alert('기관을 1개 이상 선택해주세요.'); return; }
+  const keyword = document.getElementById('search-keyword').value;
+  const profile = getProfile();
+  const btn = document.getElementById('btn-search');
+  const resultEl = document.getElementById('search-result');
+  btn.disabled = true;
+  showLoading(resultEl);
+  try {
+    const prompt = `한국의 다음 기관들에서 2025~2026년 모집 중이거나 최근 공고된 연구사업/공모사업을 3~5건 생성해주세요.
+대상 기관: ${agencies.join(', ')}
+키워드: ${keyword || '노인/복지/예술/취약계층'}
+
+연구소 정보:
+- 주요 분야: ${profile.fields}
+- 설립: ${profile.year}년 개소 (신규 기관)
+- 인력: ${profile.team}
+- 강점: ${profile.strength}
+
+JSON 배열 형식으로만 반환:
+[{"title":"사업명","agency":"주관기관","budget":"예산규모","deadline":"마감일","eligibility":"지원자격 요약","summary":"사업 개요 2~3문장","fit_score":75,"fit_level":"high|mid|low","fit_reason":"적합도 이유 2~3문장","caution":"주의사항","url_hint":"공고 찾을 수 있는 사이트명"}]
+fit_score: 0~100, fit_level: 70이상=high, 40~69=mid, 39이하=low`;
+    const raw = await callClaude(prompt);
+    const items = JSON.parse(raw);
+    items.forEach(item => { item.id = Date.now() + Math.random(); item.source = 'ai'; });
+    renderSearchResults(items, resultEl, true);
+  } catch(e) {
+    resultEl.innerHTML = `<div class="card" style="color:#c00;font-size:14px;">오류: ${e.message}</div>`;
+  }
+  btn.disabled = false;
+}
+
+async function runPasteAnalysis() {
+  const key = localStorage.getItem('anthropic_key');
+  if (!key) { alert('먼저 "AI 공모 검색" 탭에서 API 키를 입력해주세요.'); return; }
+  const text = document.getElementById('paste-text').value.trim();
+  if (text.length < 50) { alert('공고문을 더 자세히 입력해주세요.'); return; }
+  const profile = getProfile();
+  const btn = document.getElementById('btn-paste');
+  const resultEl = document.getElementById('paste-result');
+  btn.disabled = true;
+  showLoading(resultEl);
+  try {
+    const prompt = `다음 공고문을 분석하고, 아래 연구소의 입찰 적합도를 평가해주세요.
+
+[공고문]
+${text}
+
+[연구소 정보]
+- 주요 분야: ${profile.fields}
+- 설립: ${profile.year}년 개소 (신규)
+- 인력: ${profile.team}
+- 강점: ${profile.strength}
+
+JSON 형식으로만 반환:
+{"title":"사업명","agency":"주관기관","budget":"예산규모","deadline":"마감일","eligibility":"지원자격 요약","summary":"사업 개요 2~3문장","fit_score":75,"fit_level":"high|mid|low","fit_reason":"적합도 이유 3~4문장 (강점과 약점 모두)","caution":"주의사항 및 보완 필요 사항","url_hint":"공고 출처"}`;
+    const raw = await callClaude(prompt);
+    const item = JSON.parse(raw);
+    item.id = Date.now() + Math.random();
+    item.source = 'paste';
+    renderSearchResults([item], resultEl, true);
+  } catch(e) {
+    resultEl.innerHTML = `<div class="card" style="color:#c00;font-size:14px;">오류: ${e.message}</div>`;
+  }
+  btn.disabled = false;
+}
+
+function renderSearchResults(items, el, showSave) {
+  if (!items.length) { el.innerHTML = '<div class="empty">결과가 없습니다.</div>'; return; }
+  el.innerHTML = items.map(item => resultCardHTML(item, showSave, true)).join('');
+}
+
+function resultCardHTML(item, showSave, isNew) {
+  const badgeClass = item.fit_level === 'high' ? 'badge-high' : item.fit_level === 'mid' ? 'badge-mid' : 'badge-low';
+  const badgeText = item.fit_level === 'high' ? '적합도 높음' : item.fit_level === 'mid' ? '적합도 보통' : '적합도 낮음';
+  const barColor = item.fit_level === 'high' ? '#639922' : item.fit_level === 'mid' ? '#BA7517' : '#A32D2D';
+  const saveBtn = showSave ? `<button class="btn" style="font-size:12px;" onclick="saveToList(${JSON.stringify(JSON.stringify(item))})">목록에 저장</button>` : '';
+  const removeBtn = !showSave ? `<button class="btn" style="font-size:12px;color:var(--text2);" onclick="removeFromList('${item.id}')">제거</button>` : '';
+  return `<div class="result-card">
+    <div class="result-header">
+      <div class="result-title">${item.title}</div>
+      <div class="result-badges">
+        <span class="badge ${badgeClass}">${badgeText}</span>
+        <span class="badge badge-info">${item.agency}</span>
+      </div>
+    </div>
+    <div class="result-meta">
+      <div class="meta-item">예산 <span>${item.budget||'미확인'}</span></div>
+      <div class="meta-item">마감 <span>${item.deadline||'미확인'}</span></div>
+      <div class="meta-item">출처 <span>${item.url_hint||'-'}</span></div>
+    </div>
+    <div class="score-bar-wrap">
+      <div class="score-bar-label"><span>적합도 점수</span><span>${item.fit_score}점</span></div>
+      <div class="score-bar"><div class="score-fill" style="width:${item.fit_score}%;background:${barColor};"></div></div>
+    </div>
+    <hr class="divider">
+    <div class="result-body">
+      <p><span class="section-label">사업 개요</span>${item.summary}</p>
+      <p><span class="section-label">지원자격</span>${item.eligibility}</p>
+      <p><span class="section-label">적합도 분석</span>${item.fit_reason}</p>
+      ${item.caution ? `<p><span class="section-label">주의사항</span>${item.caution}</p>` : ''}
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px;">${saveBtn}${removeBtn}</div>
+  </div>`;
+}
+
+function saveToList(itemJson) {
+  const item = JSON.parse(itemJson);
+  item.saved = true;
+  bids.push(item);
+  localStorage.setItem('bids', JSON.stringify(bids));
+  updateListCount();
+  alert('목록에 저장했습니다.');
+}
+
+function removeFromList(id) {
+  bids = bids.filter(b => String(b.id) !== String(id));
+  localStorage.setItem('bids', JSON.stringify(bids));
+  updateListCount();
+  renderList();
+}
+
+function clearAll() {
+  if (!confirm('저장된 공고 목록을 모두 초기화할까요?')) return;
+  bids = [];
+  localStorage.setItem('bids', JSON.stringify(bids));
+  updateListCount();
+  renderList();
+}
+
+function updateListCount() {
+  const el = document.getElementById('list-count');
+  el.textContent = bids.length ? `(${bids.length})` : '';
+}
+updateListCount();
+
+function applyFilter(chip) {
+  document.querySelectorAll('#filter-chips .chip').forEach(c => c.classList.remove('selected'));
+  chip.classList.add('selected');
+  currentFilter = chip.dataset.filter;
+  renderList();
+}
+
+function renderList() {
+  const statEl = document.getElementById('stat-section');
+  const listEl = document.getElementById('bid-list');
+  if (!bids.length) {
+    statEl.innerHTML = '';
+    listEl.innerHTML = '<div class="empty">저장된 공고가 없습니다.<br>AI 검색 또는 공고문 분석 후 목록에 추가하세요.</div>';
+    return;
+  }
+  const high = bids.filter(b => b.fit_level === 'high').length;
+  const mid = bids.filter(b => b.fit_level === 'mid').length;
+  const avg = Math.round(bids.reduce((a,b) => a + (b.fit_score||0), 0) / bids.length);
+  statEl.innerHTML = `<div class="stat-grid">
+    <div class="stat"><div class="stat-label">저장된 공고</div><div class="stat-value">${bids.length}</div></div>
+    <div class="stat"><div class="stat-label">적합도 높음</div><div class="stat-value" style="color:#3B6D11;">${high}</div></div>
+    <div class="stat"><div class="stat-label">적합도 보통</div><div class="stat-value" style="color:#854F0B;">${mid}</div></div>
+    <div class="stat"><div class="stat-label">평균 점수</div><div class="stat-value">${avg}</div></div>
+  </div>`;
+  const filtered = currentFilter === 'all' ? bids : bids.filter(b => b.fit_level === currentFilter);
+  if (!filtered.length) { listEl.innerHTML = '<div class="empty">해당 조건의 공고가 없습니다.</div>'; return; }
+  listEl.innerHTML = filtered.map(item => resultCardHTML(item, false, false)).join('');
+}
+</script>
+</body>
+</html>
